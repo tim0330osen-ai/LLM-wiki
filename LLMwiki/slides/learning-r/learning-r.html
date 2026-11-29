@@ -1,0 +1,1443 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>學習 R 語言：從物件基礎到統計視覺化｜R LLM Wiki 簡報</title>
+  <style>
+    :root {
+      --bg-room: #0b1120;
+      --bg-toolbar: rgba(15, 23, 42, 0.94);
+      --slide-bg: #ffffff;
+      --slide-surface: #f8fafc;
+      --slide-border: #e2e8f0;
+      --text-main: #0f172a;
+      --text-muted: #475569;
+      --text-soft: #64748b;
+      --accent: #1d4ed8;
+      --accent-2: #0d9488;
+      --accent-3: #d97706;
+      --accent-soft: #eff6ff;
+      --danger: #dc2626;
+      --danger-soft: #fef2f2;
+      --code-bg: #0f172a;
+      --code-fg: #e2e8f0;
+      --shadow-stage: 0 25px 60px rgba(0, 0, 0, 0.55);
+    }
+
+    body.dark-slide {
+      --slide-bg: #0f172a;
+      --slide-surface: #1e293b;
+      --slide-border: #334155;
+      --text-main: #f1f5f9;
+      --text-muted: #cbd5e1;
+      --text-soft: #94a3b8;
+      --accent: #60a5fa;
+      --accent-2: #2dd4bf;
+      --accent-3: #fbbf24;
+      --accent-soft: rgba(59, 130, 246, 0.14);
+      --danger: #f87171;
+      --danger-soft: rgba(239, 68, 68, 0.14);
+      --code-bg: #020617;
+      --code-fg: #e2e8f0;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: var(--bg-room);
+      font-family: "Noto Sans TC", "Microsoft JhengHei", "PingFang TC", system-ui, -apple-system, sans-serif;
+      color: var(--text-main);
+    }
+
+    /* Top Room Toolbar */
+    .room-topbar {
+      position: fixed;
+      top: 0; left: 0; right: 0;
+      height: 44px;
+      background: var(--bg-toolbar);
+      border-bottom: 1px solid rgba(148, 163, 184, 0.16);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 18px;
+      z-index: 40;
+      color: #e2e8f0;
+      font-size: 13px;
+      backdrop-filter: blur(8px);
+    }
+
+    .room-brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+    .room-badge {
+      background: #2563eb;
+      color: #fff;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 999px;
+    }
+
+    .chapter-pills {
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+    }
+    .chapter-pill {
+      background: rgba(255,255,255,0.07);
+      color: #cbd5e1;
+      border: 1px solid rgba(148,163,184,0.18);
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      white-space: nowrap;
+    }
+    .chapter-pill:hover, .chapter-pill.active {
+      background: #2563eb;
+      color: #fff;
+      border-color: #3b82f6;
+    }
+
+    .room-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      white-space: nowrap;
+    }
+    .btn-tool {
+      background: rgba(255,255,255,0.08);
+      color: #e2e8f0;
+      border: 1px solid rgba(148,163,184,0.22);
+      border-radius: 6px;
+      padding: 4px 10px;
+      font-size: 12px;
+      cursor: pointer;
+    }
+    .btn-tool:hover { background: rgba(255,255,255,0.18); }
+
+    /* Stage */
+    .stage-viewport {
+      position: fixed;
+      top: 44px; left: 0; right: 0; bottom: 38px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: radial-gradient(circle at 50% 35%, #172554 0%, #0b1120 75%);
+      overflow: hidden;
+    }
+
+    .deck-frame {
+      width: 1280px;
+      height: 720px;
+      position: relative;
+      transform-origin: center center;
+      box-shadow: var(--shadow-stage);
+      border-radius: 12px;
+      overflow: hidden;
+      background: var(--slide-bg);
+    }
+
+    .slide {
+      position: absolute;
+      inset: 0;
+      width: 1280px;
+      height: 720px;
+      padding: 40px 54px 36px;
+      background: var(--slide-bg);
+      color: var(--text-main);
+      display: none;
+      flex-direction: column;
+      justify-content: flex-start;
+      overflow: hidden;
+    }
+    .slide.active { display: flex; }
+
+    /* Cover */
+    .slide.cover {
+      background: linear-gradient(135deg, #0f172a 0%, #1e3a8a 58%, #0f766e 100%);
+      color: #f8fafc;
+      justify-content: center;
+      padding: 64px 80px;
+    }
+    .cover-kicker {
+      display: inline-block;
+      background: rgba(255,255,255,0.14);
+      border: 1px solid rgba(255,255,255,0.28);
+      padding: 6px 14px;
+      border-radius: 999px;
+      font-size: 15px;
+      letter-spacing: 0.06em;
+      margin-bottom: 22px;
+      width: fit-content;
+    }
+    .cover h1 {
+      font-size: 60px;
+      line-height: 1.15;
+      font-weight: 800;
+      margin-bottom: 18px;
+    }
+    .cover .subtitle {
+      font-size: 23px;
+      color: #cbd5e1;
+      max-width: 840px;
+      line-height: 1.5;
+      margin-bottom: 36px;
+    }
+    .cover-meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      font-size: 15px;
+      color: #e2e8f0;
+    }
+    .cover-chip {
+      background: rgba(15, 23, 42, 0.45);
+      border: 1px solid rgba(255,255,255,0.22);
+      padding: 8px 16px;
+      border-radius: 8px;
+    }
+
+    /* Slide Header */
+    .slide-header {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      border-bottom: 2px solid var(--slide-border);
+      padding-bottom: 12px;
+      margin-bottom: 18px;
+      flex-shrink: 0;
+    }
+    .slide-tag {
+      font-size: 12.5px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--accent);
+      margin-bottom: 4px;
+    }
+    .slide-title {
+      font-size: 31px;
+      font-weight: 800;
+      line-height: 1.2;
+    }
+    .slide-source {
+      font-size: 12.5px;
+      color: var(--text-soft);
+      background: var(--slide-surface);
+      border: 1px solid var(--slide-border);
+      padding: 4px 10px;
+      border-radius: 6px;
+      white-space: nowrap;
+    }
+
+    .takeaway-bar {
+      background: var(--accent-soft);
+      border-left: 4px solid var(--accent);
+      padding: 9px 14px;
+      border-radius: 0 8px 8px 0;
+      font-size: 15.5px;
+      color: var(--text-main);
+      margin-bottom: 16px;
+      flex-shrink: 0;
+    }
+    .takeaway-bar strong { color: var(--accent); }
+
+    /* Layouts */
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 22px; flex: 1; min-height: 0; }
+    .grid-2-55 { display: grid; grid-template-columns: 1.15fr 0.85fr; gap: 22px; flex: 1; min-height: 0; }
+    .grid-5 { display: grid; grid-template-columns: repeat(5, 1fr); gap: 14px; flex: 1; min-height: 0; align-items: stretch; }
+    .col { display: flex; flex-direction: column; gap: 14px; flex: 1; min-height: 0; }
+
+    /* Cards & Callouts */
+    .card {
+      background: var(--slide-surface);
+      border: 1px solid var(--slide-border);
+      border-radius: 10px;
+      padding: 16px 18px;
+    }
+    .card h3 {
+      font-size: 18px;
+      font-weight: 700;
+      margin-bottom: 10px;
+      color: var(--accent);
+    }
+    .card p, .card li {
+      font-size: 15.5px;
+      line-height: 1.55;
+      color: var(--text-muted);
+    }
+    .card ul, .card ol { padding-left: 20px; }
+    .card li + li { margin-top: 6px; }
+
+    .callout {
+      border-left: 4px solid var(--accent);
+      background: var(--accent-soft);
+      padding: 12px 16px;
+      border-radius: 0 8px 8px 0;
+      font-size: 15px;
+      line-height: 1.55;
+      color: var(--text-main);
+    }
+    .callout.warn {
+      border-left-color: var(--danger);
+      background: var(--danger-soft);
+    }
+
+    /* Tables */
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 14.5px;
+      background: var(--slide-bg);
+      border: 1px solid var(--slide-border);
+      border-radius: 8px;
+      overflow: hidden;
+    }
+    th {
+      background: var(--slide-surface);
+      color: var(--text-main);
+      font-weight: 700;
+      text-align: left;
+      padding: 9px 12px;
+      border-bottom: 2px solid var(--slide-border);
+    }
+    td {
+      padding: 8px 12px;
+      border-bottom: 1px solid var(--slide-border);
+      color: var(--text-muted);
+      line-height: 1.45;
+      vertical-align: top;
+    }
+    tr:last-child td { border-bottom: none; }
+
+    /* Code */
+    pre {
+      background: var(--code-bg);
+      color: var(--code-fg);
+      padding: 14px 16px;
+      border-radius: 8px;
+      font-family: "JetBrains Mono", "Cascadia Code", Consolas, monospace;
+      font-size: 13.5px;
+      line-height: 1.5;
+      overflow-x: auto;
+      position: relative;
+      border: 1px solid rgba(148, 163, 184, 0.2);
+    }
+    code {
+      font-family: "JetBrains Mono", "Cascadia Code", Consolas, monospace;
+      font-size: 0.9em;
+    }
+    p code, li code, td code, th code, .takeaway-bar code {
+      background: var(--accent-soft);
+      color: var(--accent);
+      padding: 1px 5px;
+      border-radius: 4px;
+    }
+    .copy-btn {
+      position: absolute;
+      top: 8px;
+      right: 8px;
+      background: rgba(255,255,255,0.12);
+      color: #cbd5e1;
+      border: 1px solid rgba(255,255,255,0.18);
+      border-radius: 5px;
+      padding: 2px 8px;
+      font-size: 11px;
+      cursor: pointer;
+    }
+    .copy-btn:hover { background: rgba(255,255,255,0.24); color: #fff; }
+
+    .c-com { color: #64748b; font-style: italic; }
+    .c-kw  { color: #93c5fd; font-weight: 600; }
+    .c-str { color: #86efac; }
+    .c-num { color: #fcd34d; }
+
+    /* Figures */
+    .fig-box {
+      background: #ffffff;
+      border: 1px solid var(--slide-border);
+      border-radius: 10px;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      flex: 1;
+      min-height: 0;
+      overflow: hidden;
+    }
+    .fig-box img {
+      flex: 1 1 0;
+      min-height: 0;
+      max-width: 100%;
+      max-height: 100%;
+      width: auto;
+      height: auto;
+      object-fit: contain;
+      border-radius: 4px;
+    }
+    .fig-cap {
+      margin-top: 6px;
+      font-size: 12.5px;
+      color: #475569;
+      flex-shrink: 0;
+    }
+
+    /* Roadmap Stepper */
+    .step-card {
+      background: var(--slide-surface);
+      border: 1px solid var(--slide-border);
+      border-top: 4px solid var(--accent);
+      border-radius: 10px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+    .step-num { font-size: 12px; font-weight: 800; color: var(--accent); letter-spacing: 0.08em; margin-bottom: 6px; }
+    .step-card h3 { font-size: 18px; margin-bottom: 10px; color: var(--text-main); }
+    .step-card ul { padding-left: 18px; font-size: 14px; color: var(--text-muted); line-height: 1.5; }
+    .step-card li + li { margin-top: 5px; }
+    .step-foot {
+      margin-top: 12px;
+      padding-top: 8px;
+      border-top: 1px dashed var(--slide-border);
+      font-size: 12.5px;
+      color: var(--text-soft);
+      font-weight: 600;
+    }
+
+    /* Bottom Room Bar */
+    .room-bottombar {
+      position: fixed;
+      bottom: 0; left: 0; right: 0;
+      height: 38px;
+      background: var(--bg-toolbar);
+      border-top: 1px solid rgba(148, 163, 184, 0.16);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 18px;
+      color: #cbd5e1;
+      font-size: 12.5px;
+      z-index: 40;
+    }
+    .progress-track {
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      height: 3px;
+      background: rgba(148, 163, 184, 0.2);
+    }
+    .progress-fill {
+      height: 100%;
+      background: linear-gradient(90deg, #3b82f6, #14b8a6);
+      width: 5%;
+      transition: width 0.2s ease;
+    }
+    .nav-controls { display: flex; align-items: center; gap: 10px; }
+    .nav-btn {
+      background: rgba(255,255,255,0.08);
+      border: 1px solid rgba(148,163,184,0.22);
+      color: #fff;
+      border-radius: 5px;
+      padding: 3px 10px;
+      cursor: pointer;
+      font-size: 12px;
+    }
+    .nav-btn:disabled { opacity: 0.35; cursor: not-allowed; }
+
+    /* Overview Grid */
+    .overview-overlay {
+      position: fixed;
+      inset: 44px 0 38px 0;
+      background: rgba(2, 6, 23, 0.92);
+      z-index: 50;
+      display: none;
+      padding: 28px 36px;
+      overflow-y: auto;
+    }
+    .overview-overlay.open { display: block; }
+    .overview-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+      gap: 18px;
+      max-width: 1400px;
+      margin: 0 auto;
+    }
+    .ov-item {
+      background: #1e293b;
+      border: 2px solid #334155;
+      border-radius: 10px;
+      padding: 14px 16px;
+      color: #f8fafc;
+      cursor: pointer;
+      transition: border-color 0.15s, transform 0.15s;
+    }
+    .ov-item:hover, .ov-item.current { border-color: #3b82f6; transform: translateY(-2px); }
+    .ov-num { font-size: 12px; color: #60a5fa; font-weight: 700; margin-bottom: 4px; }
+    .ov-title { font-size: 15px; font-weight: 700; }
+
+    .badge-old { background: #fef3c7; color: #92400e; padding: 1px 6px; border-radius: 4px; font-size: 12px; font-weight: 600; }
+    .badge-new { background: #dcfce7; color: #166534; padding: 1px 6px; border-radius: 4px; font-size: 12px; font-weight: 600; }
+
+    @page {
+      size: 1280px 720px;
+      margin: 0;
+    }
+    @media print {
+      html, body {
+        width: auto !important;
+        height: auto !important;
+        overflow: visible !important;
+        background: #ffffff !important;
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+      }
+      .room-topbar, .room-bottombar, .overview-overlay, .copy-btn {
+        display: none !important;
+      }
+      .stage-viewport {
+        position: static !important;
+        display: block !important;
+        background: none !important;
+        overflow: visible !important;
+      }
+      .deck-frame {
+        width: 1280px !important;
+        height: auto !important;
+        transform: none !important;
+        box-shadow: none !important;
+        border-radius: 0 !important;
+        overflow: visible !important;
+      }
+      .slide {
+        position: relative !important;
+        display: flex !important;
+        width: 1280px !important;
+        height: 720px !important;
+        page-break-after: always;
+        break-after: page;
+      }
+      .slide:last-child {
+        page-break-after: auto;
+        break-after: auto;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <header class="room-topbar">
+    <div class="room-brand">
+      <span class="room-badge">R LLM Wiki</span>
+      <span>學習 R 語言簡報室（Graph v1）</span>
+    </div>
+    <nav class="chapter-pills" id="chapterPills">
+      <button class="chapter-pill" data-goto="0">封面</button>
+      <button class="chapter-pill" data-goto="1">路線圖</button>
+      <button class="chapter-pill" data-goto="2">1. 物件世界</button>
+      <button class="chapter-pill" data-goto="6">2. 資料進出</button>
+      <button class="chapter-pill" data-goto="9">3. 程式與風格</button>
+      <button class="chapter-pill" data-goto="13">4. 機率與模擬</button>
+      <button class="chapter-pill" data-goto="17">5. ggplot2 與現代寫法</button>
+      <button class="chapter-pill" data-goto="20">總結</button>
+    </nav>
+    <div class="room-actions">
+      <button class="btn-tool" id="btnOverview">總覽 (O)</button>
+      <button class="btn-tool" id="btnTheme">深/淺色 (T)</button>
+      <button class="btn-tool" id="btnFullscreen">全螢幕 (F)</button>
+    </div>
+  </header>
+
+  <main class="stage-viewport">
+    <div class="deck-frame" id="deckFrame">
+
+      <!-- SLIDE 01: Cover -->
+      <section class="slide cover active" data-title="01 封面：學習 R 語言">
+        <div class="cover-kicker">R LANGUAGE KNOWLEDGE BASE · LLM WIKI WORKFLOW</div>
+        <h1>學習 R 語言<br />從物件基礎到統計視覺化</h1>
+        <p class="subtitle">
+          彙整政大吳漢銘教授 A02–E03 五份核心教材與本機 R 4.5.1 實測驗證，打造結構化、低密度、可即查即用的 R 語言學習簡報。
+        </p>
+        <div class="cover-meta">
+          <div class="cover-chip">📦 物件世界 (A02)</div>
+          <div class="cover-chip">📥 資料進出 (A03)</div>
+          <div class="cover-chip">⚙️ 程式與風格 (A04)</div>
+          <div class="cover-chip">🎲 機率與模擬 (B02)</div>
+          <div class="cover-chip">📊 ggplot2 視覺化 (E03)</div>
+        </div>
+      </section>
+
+      <!-- SLIDE 02: Roadmap -->
+      <section class="slide" data-title="02 五階段學習路線圖">
+        <div class="slide-header">
+          <div>
+            <div class="slide-tag">Roadmap</div>
+            <h2 class="slide-title">五階段學習路線圖</h2>
+          </div>
+          <span class="slide-source">wiki/syntheses/learning-r-roadmap.md</span>
+        </div>
+        <div class="takeaway-bar"><strong>核心目標：</strong>依序建立「物件 → 讀寫 → 向量化程式 → 統計模擬 → 視覺化」的完整能力。</div>
+        <div class="grid-5">
+          <div class="step-card" style="border-top-color:#2563eb;">
+            <div>
+              <div class="step-num">01 · A02</div>
+              <h3>物件世界</h3>
+              <ul>
+                <li>Vector / Factor / Matrix</li>
+                <li>List / Data Frame</li>
+                <li><code>NA</code> / <code>NaN</code> / <code>NULL</code></li>
+                <li><code>[</code> vs <code>[[</code> vs <code>$</code></li>
+              </ul>
+            </div>
+            <div class="step-foot">掌握資料長相與索引</div>
+          </div>
+          <div class="step-card" style="border-top-color:#0d9488;">
+            <div>
+              <div class="step-num">02 · A03</div>
+              <h3>資料進出</h3>
+              <ul>
+                <li>RStudio Project</li>
+                <li><code>read.table</code> / <code>scan</code></li>
+                <li><code>readxl</code> / <code>haven</code></li>
+                <li>Big5 與 UTF-8 排錯</li>
+              </ul>
+            </div>
+            <div class="step-foot">安全讀寫外部資料</div>
+          </div>
+          <div class="step-card" style="border-top-color:#7c3aed;">
+            <div>
+              <div class="step-num">03 · A04</div>
+              <h3>程式與風格</h3>
+              <ul>
+                <li><code>if/else</code> / <code>ifelse</code></li>
+                <li><code>function()</code> 作用域</li>
+                <li>Apply 家族取代迴圈</li>
+                <li>Tidyverse Style</li>
+              </ul>
+            </div>
+            <div class="step-foot">寫出高效可讀 R 碼</div>
+          </div>
+          <div class="step-card" style="border-top-color:#d97706;">
+            <div>
+              <div class="step-num">04 · B02</div>
+              <h3>機率模擬</h3>
+              <ul>
+                <li><code>d / p / q / r</code> 四家族</li>
+                <li>QQ-plot 診斷</li>
+                <li>中央極限定理 (CLT)</li>
+                <li>蒙地卡羅模擬</li>
+              </ul>
+            </div>
+            <div class="step-foot">用程式驗證統計直覺</div>
+          </div>
+          <div class="step-card" style="border-top-color:#db2777;">
+            <div>
+              <div class="step-num">05 · E03</div>
+              <h3>視覺化</h3>
+              <ul>
+                <li><code>data + aes + geom</code></li>
+                <li>單／雙／三變量選圖</li>
+                <li>配色與 <code>facet</code> 分面</li>
+                <li><code>ggplot2 3.4+</code> 新寫法</li>
+              </ul>
+            </div>
+            <div class="step-foot">產出出版級統計圖表</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- SLIDE 03: Six Core Data Structures -->
+      <section class="slide" data-title="03 R 六大核心資料結構總覽">
+        <div class="slide-header">
+          <div>
+            <div class="slide-tag">Part 1 · Foundation (A02)</div>
+            <h2 class="slide-title">R 六大核心資料結構總覽</h2>
+          </div>
+          <span class="slide-source">wiki/concepts/r-objects-and-types.md</span>
+        </div>
+        <div class="takeaway-bar"><strong>核心重點：</strong>先分清「同質 vs 異質」與「維度」，就不會搞混 R 物件行為。</div>
+        <div class="col" style="gap:16px;">
+          <table>
+            <thead>
+              <tr><th>結構</th><th>維度</th><th>元素性質</th><th>建立函式</th><th>關鍵用途</th></tr>
+            </thead>
+            <tbody>
+              <tr><td><strong>Vector</strong></td><td>1D</td><td>同質（atomic）</td><td><code>c()</code>, <code>seq()</code>, <code>rep()</code></td><td>R 最基本單位；單一純量即長度 1 向量</td></tr>
+              <tr><td><strong>Factor</strong></td><td>1D</td><td>類別＋<code>levels</code></td><td><code>factor()</code>, <code>ordered()</code></td><td>儲存分類／順序資料與統計分組</td></tr>
+              <tr><td><strong>Matrix</strong></td><td>2D</td><td>同質（atomic）</td><td><code>matrix()</code>, <code>cbind()</code></td><td>預設按欄填充；矩陣乘法用 <code>%*%</code></td></tr>
+              <tr><td><strong>Array</strong></td><td>nD</td><td>同質（atomic）</td><td><code>array(x, dim = ...)</code></td><td>具多維 <code>dim</code> 屬性的高維向量</td></tr>
+              <tr><td><strong>List</strong></td><td>1D</td><td><strong>異質</strong></td><td><code>list()</code></td><td>萬用容器；<code>lm()</code> 等模型回傳值皆為 list</td></tr>
+              <tr><td><strong>Data Frame</strong></td><td>2D</td><td><strong>各欄可異質</strong></td><td><code>data.frame()</code></td><td>等長欄位的 list，資料分析主力表格</td></tr>
+            </tbody>
+          </table>
+          <div class="callout">
+            <strong>物件內省三招：</strong><code>mode(x)</code> 看底層儲存、<code>class(x)</code> 看 S3 抽象類別、<code>str(x)</code> 一眼看透複雜物件結構。
+          </div>
+        </div>
+      </section>
+
+      <!-- SLIDE 04: Coercion, Precedence & Dates -->
+      <section class="slide" data-title="04 向量轉型、序列優先權與日期物件">
+        <div class="slide-header">
+          <div>
+            <div class="slide-tag">Part 1 · Foundation (A02)</div>
+            <h2 class="slide-title">向量轉型、序列優先權與日期物件</h2>
+          </div>
+          <span class="slide-source">wiki/concepts/r-objects-and-types.md</span>
+        </div>
+        <div class="takeaway-bar"><strong>核心重點：</strong>注意向量自動向上轉型、冒號 <code>:</code> 高優先權，以及時間與序列專屬型別。</div>
+        <div class="grid-2">
+          <pre><span class="c-com"># 1. 自動向上轉型：logical &lt; numeric &lt; character</span>
+c(<span class="c-num">1</span>:<span class="c-num">3</span>, <span class="c-str">"next"</span>)   <span class="c-com"># "1" "2" "3" "next"</span>
+
+<span class="c-com"># 2. 冒號 : 優先權高於加減運算，記得加括號</span>
+n &lt;- <span class="c-num">10</span>
+<span class="c-num">1</span>:n - <span class="c-num">1</span>          <span class="c-com"># 0 1 2 ... 9</span>
+<span class="c-num">1</span>:(n - <span class="c-num">1</span>)        <span class="c-com"># 1 2 3 ... 9</span>
+
+<span class="c-com"># 3. 日期與時間序列物件</span>
+as.Date(<span class="c-str">"2019/02/17"</span>)
+as.POSIXct(<span class="c-str">"2026-11-30 12:00:00"</span>)
+ts(<span class="c-num">1</span>:<span class="c-num">8</span>, start = c(<span class="c-num">2025</span>, <span class="c-num">1</span>), frequency = <span class="c-num">4</span>)</pre>
+          <div class="card">
+            <h3>重要觀念補充</h3>
+            <ul>
+              <li><strong>時間型別分工</strong>：<code>Date</code> 存天數；<code>POSIXct</code> 存秒數（適合表格）；<code>POSIXlt</code> 為 list 欄位（<code>$year + 1900</code>）。</li>
+              <li><strong>R 4.0+ 預設改變</strong>：<code>data.frame()</code> 與 <code>read.csv()</code> 預設 <code>stringsAsFactors = FALSE</code>，文字不再自動變 Factor。</li>
+              <li><strong>數值修整與顯示</strong>：<code>round()</code> / <code>ceiling()</code> / <code>floor()</code> / <code>trunc()</code>，搭配 <code>options(digits = ..., scipen = 999)</code>。</li>
+            </ul>
+          </div>
+        </div>
+      </section>
+
+      <!-- SLIDE 05: Missing Values & Factor Trap -->
+      <section class="slide" data-title="05 初學最常踩雷：遺失值與 Factor 陷阱">
+        <div class="slide-header">
+          <div>
+            <div class="slide-tag">Part 1 · Foundation (A02)</div>
+            <h2 class="slide-title">初學最常踩雷：遺失值與 Factor 陷阱</h2>
+          </div>
+          <span class="slide-source">wiki/concepts/r-objects-and-types.md</span>
+        </div>
+        <div class="takeaway-bar"><strong>核心重點：</strong><code>is.na(NaN)</code> 為 <code>TRUE</code>，且數字字串轉成 Factor 後不能直接 <code>as.numeric()</code>。</div>
+        <div class="grid-2">
+          <div class="card">
+            <h3>四種「空與遺失」不要搞混</h3>
+            <ul>
+              <li><strong><code>NA</code></strong>：一般遺失值。不可寫 <code>x == NA</code>，必須用 <code>is.na(x)</code>。</li>
+              <li><strong><code>NaN</code></strong>：未定義數值（<code>0/0</code>）。注意 <code>is.na(NaN)</code> 為 <code>TRUE</code>，<code>is.nan(NA)</code> 為 <code>FALSE</code>。</li>
+              <li><strong><code>Inf</code> / <code>-Inf</code></strong>：無窮大，仍屬於數值型態（可用 <code>is.infinite()</code> 判斷）。</li>
+              <li><strong><code>NULL</code></strong>：物件不存在，長度為 <code>0</code>、不能設屬性，測試用 <code>is.null()</code>。</li>
+            </ul>
+          </div>
+          <div class="col">
+            <pre>f &lt;- factor(c(<span class="c-str">"10"</span>, <span class="c-str">"20"</span>))
+as.numeric(f)                 <span class="c-com"># 錯誤！得到底層編號 1 2</span>
+as.numeric(as.character(f))   <span class="c-com"># 正確！得到數值 10 20</span></pre>
+            <div class="callout warn">
+              <strong>⚠️ 警告：</strong>R 預設依字母順序排列 Factor <code>levels</code>；若需調整基準組別或順序，請使用 <code>relevel()</code> 或 <code>ordered()</code>。
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- SLIDE 06: Subsetting -->
+      <section class="slide" data-title="06 索引語法大解密：[ vs [[ vs $">
+        <div class="slide-header">
+          <div>
+            <div class="slide-tag">Part 1 · Comparison (A02 / A04)</div>
+            <h2 class="slide-title">索引語法大解密：<code>[</code> vs <code>[[</code> vs <code>$</code></h2>
+          </div>
+          <span class="slide-source">wiki/comparisons/r-subsetting-and-apply-family.md</span>
+        </div>
+        <div class="takeaway-bar"><strong>核心重點：</strong><code>[</code> 保留外殼（貨櫃），<code>[[</code> 與 <code>$</code> 取出裡面實際的物件（貨物）。</div>
+        <div class="col" style="gap:14px;">
+          <table>
+            <thead>
+              <tr><th>物件</th><th><code>x[i]</code>（保留外殼）</th><th><code>x[[i]]</code>（取出內容）</th><th><code>x$name</code></th></tr>
+            </thead>
+            <tbody>
+              <tr><td><strong>Vector</strong></td><td>子向量（保留名稱）</td><td>單一元素（無名稱）</td><td>❌ 不適用</td></tr>
+              <tr><td><strong>Matrix</strong></td><td><code>m[r, c]</code>；單欄預設降維（加 <code>drop = FALSE</code>）</td><td>依線性順序取純量</td><td>❌ 不適用</td></tr>
+              <tr><td><strong>List</strong></td><td><strong>仍是 <code>list</code> 的子表列</strong></td><td>該格內的<strong>實際物件</strong></td><td>同 <code>x[["name"]]</code></td></tr>
+              <tr><td><strong>Data Frame</strong></td><td><code>df[1]</code> 是 <strong>1 欄 <code>data.frame</code></strong>；<code>df[, 1]</code> 是向量</td><td>第 1 欄的<strong>向量</strong></td><td>指定欄位的<strong>向量</strong></td></tr>
+            </tbody>
+          </table>
+          <div class="grid-2">
+            <pre>class(iris[<span class="c-num">1</span>])                <span class="c-com"># "data.frame"</span>
+class(iris[[<span class="c-num">1</span>]])              <span class="c-com"># "numeric"</span>
+class(iris[<span class="c-str">"Sepal.Length"</span>])   <span class="c-com"># "data.frame"</span>
+class(iris[, <span class="c-str">"Sepal.Length"</span>]) <span class="c-com"># "numeric"</span></pre>
+            <div class="card">
+              <h3>常見列選取與排除技巧</h3>
+              <ul>
+                <li>條件篩選：<code>iris[iris$Species == "virginica", ]</code></li>
+                <li>負向排除：<code>x[-2]</code>、<code>df[, -3]</code></li>
+                <li>單列轉向量：<code>as.numeric(df[1, ])</code></li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- SLIDE 07: Project Workflow & Text I/O -->
+      <section class="slide" data-title="07 專案工作流與純文字／大矩陣讀取">
+        <div class="slide-header">
+          <div>
+            <div class="slide-tag">Part 2 · Data I/O (A03)</div>
+            <h2 class="slide-title">專案工作流與純文字／大矩陣高速讀取</h2>
+          </div>
+          <span class="slide-source">wiki/packages/base-r-io-and-apply.md</span>
+        </div>
+        <div class="takeaway-bar"><strong>核心重點：</strong>用 RStudio Project 管理相對路徑，大型純數值矩陣改用 <code>scan()</code> 加速。</div>
+        <div class="grid-2">
+          <div class="card">
+            <h3>工作目錄與基礎讀寫觀念</h3>
+            <ul>
+              <li><strong>工作目錄</strong>：建立 <code>.Rproj</code> 與 <code>data/</code> 資料夾，避免寫死絕對路徑或中文目錄名。</li>
+              <li><strong><code>cat()</code> vs <code>print()</code></strong>：<code>cat()</code> 只吃原子向量且回傳 <code>NULL</code>；<code>print()</code> 為泛型函式可印表格。</li>
+              <li><strong>略過冗餘欄</strong>：用 <code>colClasses = c("NULL", "numeric")</code> 直接跳過不讀欄位。</li>
+              <li><strong>串流與大矩陣</strong>：<code>scan()</code> 與 <code>readLines()</code> 不必一次讀完整檔，適合大檔。</li>
+            </ul>
+          </div>
+          <pre><span class="c-com"># 1. 一般分隔文字檔（空白 / Tab / CSV）</span>
+df_txt &lt;- read.table(
+  <span class="c-str">"data/mydata.txt"</span>, header = TRUE, sep = <span class="c-str">"\t"</span>, fill = TRUE
+)
+df_csv &lt;- read.csv(<span class="c-str">"data/elections.csv"</span>, fileEncoding = <span class="c-str">"UTF-8"</span>)
+
+<span class="c-com"># 2. 略過前兩欄不讀，僅取需要欄位</span>
+cols &lt;- c(<span class="c-str">"NULL"</span>, <span class="c-str">"NULL"</span>, <span class="c-str">"factor"</span>, <span class="c-str">"numeric"</span>)
+sub_df &lt;- read.table(
+  <span class="c-str">"data/large.txt"</span>, header = TRUE, colClasses = cols
+)
+
+<span class="c-com"># 3. 高速讀取大型純數值矩陣</span>
+mat &lt;- matrix(
+  scan(<span class="c-str">"data/matrix.txt"</span>, n = <span class="c-num">200</span> * <span class="c-num">2000</span>),
+  nrow = <span class="c-num">200</span>, ncol = <span class="c-num">2000</span>, byrow = TRUE
+)</pre>
+        </div>
+      </section>
+
+      <!-- SLIDE 08: Modern External I/O & Binary -->
+      <section class="slide" data-title="08 外部格式現代套件與二進位 .Rdata 效能">
+        <div class="slide-header">
+          <div>
+            <div class="slide-tag">Part 2 · Data I/O (A03)</div>
+            <h2 class="slide-title">外部格式現代套件與二進位 <code>.Rdata</code> 效能</h2>
+          </div>
+          <span class="slide-source">wiki/recipes/r-data-io-and-encoding.md</span>
+        </div>
+        <div class="takeaway-bar"><strong>核心重點：</strong>優先選用無 Java 相依的現代讀檔套件，暫存大型物件改用無壓縮二進位檔。</div>
+        <div class="grid-2">
+          <div class="card">
+            <h3>外部資料格式推薦套件</h3>
+            <ul>
+              <li><strong>CSV / TSV</strong>：<code>readr::read_csv()</code> / <code>read_delim()</code>（預設 UTF-8、回傳 <code>tibble</code>）。</li>
+              <li><strong>Excel</strong>：<code>readxl::read_excel()</code>（免 Java！支援 <code>range</code>、<code>skip</code>），寫出用 <code>writexl::write_xlsx()</code>。</li>
+              <li><strong>JSON / XML</strong>：<code>jsonlite::fromJSON()</code>、<code>XML::xmlToDataFrame()</code>。</li>
+              <li><strong>SPSS / SAS</strong>：<code>haven::read_sav()</code> / <code>read_sas()</code>（支援中文標籤，優於 <code>foreign</code>）。</li>
+              <li><strong>SQL 資料庫</strong>：<code>DBI</code> + <code>RMariaDB</code>，連線後執行 <code>SET NAMES utf8</code>。</li>
+            </ul>
+          </div>
+          <div class="col">
+            <div class="card">
+              <h3>二進位儲存效能實測（1000 × 1000 矩陣）</h3>
+              <ul>
+                <li><code>write.table</code> / <code>read.table</code>：約 <strong>12 秒</strong></li>
+                <li><code>save(..., ".gz")</code> / <code>load()</code>：約 <strong>2.5–3.5 秒</strong></li>
+                <li><strong><code>save(..., compress = FALSE)</code></strong>：僅約 <strong>0.24 秒</strong>（快約 50 倍！）</li>
+              </ul>
+            </div>
+            <div class="callout">
+              <strong>單一物件推薦：</strong>也可用 <code>saveRDS(obj, "data.rds")</code> 與 <code>obj &lt;- readRDS("data.rds")</code>，讀取時可自由重新命名變數。
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- SLIDE 09: Chinese Encoding Troubleshooting -->
+      <section class="slide" data-title="09 Windows 中文編碼亂碼五步排除指南">
+        <div class="slide-header">
+          <div>
+            <div class="slide-tag">Part 2 · Encoding (A03)</div>
+            <h2 class="slide-title">Windows 中文編碼亂碼五步排除指南</h2>
+          </div>
+          <span class="slide-source">wiki/recipes/r-data-io-and-encoding.md</span>
+        </div>
+        <div class="takeaway-bar"><strong>核心重點：</strong>Windows 常見 Big5（CP950）與 UTF-8 衝突，依序檢查編碼與語系即可解決。</div>
+        <div class="grid-2">
+          <div class="card">
+            <h3>標準排錯五步驟</h3>
+            <ol>
+              <li><strong>避開中文路徑</strong>：專案與資料目錄名稱盡量全英文，避免 <code>.RData</code> 載入失敗。</li>
+              <li><strong>檢查字串編碼</strong>：用 <code>Encoding(x)</code> 辨識目前編碼狀態。</li>
+              <li><strong>讀取時指定編碼</strong>：加上 <code>fileEncoding = "UTF-8"</code> 或 <code>"big5"</code>。</li>
+              <li><strong>改用 <code>readr</code></strong>：<code>read_delim()</code> 處理含生僻字的 UTF-8 檔比 <code>read.table()</code> 穩定。</li>
+              <li><strong>RStudio 救援</strong>：點選 <code>File → Reopen with Encoding...</code> 並將預設存檔改為 UTF-8。</li>
+            </ol>
+          </div>
+          <pre><span class="c-com"># 檢查與轉換字串編碼</span>
+Encoding(x)
+x_utf8 &lt;- iconv(x, from = <span class="c-str">"big5"</span>, to = <span class="c-str">"UTF-8"</span>)
+x_utf8 &lt;- enc2utf8(x)
+
+<span class="c-com"># 讀檔指定編碼 &amp; Windows 環境語系設定</span>
+source(<span class="c-str">"my_script.R"</span>, encoding = <span class="c-str">"UTF-8"</span>)
+df &lt;- read.table(<span class="c-str">"data.txt"</span>, header = TRUE, fileEncoding = <span class="c-str">"UTF-8"</span>)
+Sys.setlocale(category = <span class="c-str">"LC_ALL"</span>, locale = <span class="c-str">"cht"</span>)</pre>
+        </div>
+      </section>
+
+      <!-- SLIDE 10: Control Flow -->
+      <section class="slide" data-title="10 條件與流程控制：if/else, ifelse, switch">
+        <div class="slide-header">
+          <div>
+            <div class="slide-tag">Part 3 · Programming (A04)</div>
+            <h2 class="slide-title">條件與流程控制：<code>if/else</code>、<code>ifelse()</code> 與 <code>switch()</code></h2>
+          </div>
+          <span class="slide-source">wiki/concepts/r-control-flow-and-functions.md</span>
+        </div>
+        <div class="takeaway-bar"><strong>核心重點：</strong>純量分支用 <code>if/else</code> 或 <code>switch()</code>，向量逐元素判斷用 <code>ifelse()</code>。</div>
+        <div class="grid-2">
+          <pre><span class="c-com"># 1. else 必須與前一個 } 同行</span>
+<span class="c-kw">if</span> (any(x &lt;= <span class="c-num">0</span>)) {
+  y &lt;- log(<span class="c-num">1</span> + x)
+} <span class="c-kw">else</span> {
+  y &lt;- log(x)
+}
+
+<span class="c-com"># 2. 向量化條件判斷</span>
+sqrt(ifelse(x &gt;= <span class="c-num">0</span>, x, NA))
+
+<span class="c-com"># 3. 多重分支用 switch() 更簡潔</span>
+x_center &lt;- <span class="c-kw">function</span>(x, type) {
+  <span class="c-kw">switch</span>(type,
+    mean = mean(x), median = median(x),
+    stop(<span class="c-str">"Measure is not included!"</span>))
+}</pre>
+          <div class="card">
+            <h3>關鍵觀念與陷阱</h3>
+            <ul>
+              <li><strong><code>&amp;</code> vs <code>&amp;&amp;</code></strong>：<code>&amp;</code> / <code>|</code> 回傳逐元素邏輯向量；<code>if ()</code> 判斷應使用短路 <code>&amp;&amp;</code> / <code>||</code> 或 <code>any()</code>/<code>all()</code>。</li>
+              <li><strong>迴圈控制</strong>：<code>next</code> 跳至下一輪、<code>break</code> 跳出<strong>最內層</strong>迴圈；<code>for</code> 迴圈變數結束後會留在環境中。</li>
+              <li><strong>無窮迴圈救援</strong>：<code>repeat</code> 忘記 <code>break</code> 或 <code>while</code> 條件未更新時，按 <code>Esc</code> 或 <code>Ctrl+C</code> 中斷。</li>
+            </ul>
+          </div>
+        </div>
+      </section>
+
+      <!-- SLIDE 11: Functions & Scope -->
+      <section class="slide" data-title="11 自訂函式 function()、作用域與 ...">
+        <div class="slide-header">
+          <div>
+            <div class="slide-tag">Part 3 · Functions (A04)</div>
+            <h2 class="slide-title">自訂函式 <code>function()</code>、作用域與 <code>...</code></h2>
+          </div>
+          <span class="slide-source">wiki/concepts/r-control-flow-and-functions.md</span>
+        </div>
+        <div class="takeaway-bar"><strong>核心重點：</strong>R 函式自動回傳最後運算結果，區域變數不污染外部，並可把函式當引數傳遞。</div>
+        <div class="grid-2">
+          <div class="card">
+            <h3><code>function()</code> 五大設計重點</h3>
+            <ul>
+              <li><strong>引數與預設值</strong>：資料引數可依位置傳，控制引數建議具名（如 <code>na.rm = TRUE</code>）。</li>
+              <li><strong>回傳策略</strong>：不需處處寫 <code>return()</code>（僅用於早退）；多項結果請包裝為具名 <code>list()</code>。</li>
+              <li><strong>作用域（Scoping）</strong>：<code>&lt;-</code> 僅修改區域變數；<code>&lt;&lt;-</code> 會改動外層變數，實務應慎用。</li>
+              <li><strong>不定長引數 <code>...</code></strong>：轉傳額外參數給內部函式，或以 <code>list(...)</code> 收集不定數目物件。</li>
+              <li><strong>高階呼叫與內省</strong>：可用 <code>do.call(fn, args_list)</code> 動態傳參，用 <code>pkg:::fn</code> 查看內部原始碼。</li>
+            </ul>
+          </div>
+          <pre>my_stat &lt;- <span class="c-kw">function</span>(x, na.rm = TRUE) {
+  <span class="c-kw">if</span> (length(x) == <span class="c-num">0</span>) <span class="c-kw">return</span>(NULL)
+  list(
+    n = length(x),
+    mean = mean(x, na.rm = na.rm),
+    sd = sd(x, na.rm = na.rm)
+  )
+}
+do.call(my_stat, list(x = iris$Sepal.Length))</pre>
+        </div>
+      </section>
+
+      <!-- SLIDE 12: Vectorization & Apply Family -->
+      <section class="slide" data-title="12 向量化與 Apply 家族選用">
+        <div class="slide-header">
+          <div>
+            <div class="slide-tag">Part 3 · Vectorization &amp; Apply (A04)</div>
+            <h2 class="slide-title">別再寫雙層 <code>for</code>：向量化與 Apply 家族選用</h2>
+          </div>
+          <span class="slide-source">wiki/comparisons/r-subsetting-and-apply-family.md</span>
+        </div>
+        <div class="takeaway-bar"><strong>核心重點：</strong>能向量化或用 <code>rowSums()</code> 就不要用 <code>apply()</code>，處理 <code>data.frame</code> 各欄要用 <code>sapply()</code>。</div>
+        <div class="col" style="gap:14px;">
+          <table>
+            <thead>
+              <tr><th>方法 / 函式</th><th>適用對象</th><th>回傳類型</th><th>實戰範例與說明</th></tr>
+            </thead>
+            <tbody>
+              <tr><td><strong>向量化 / <code>rowSums()</code></strong></td><td>向量 / 矩陣</td><td>向量</td><td><code>z[z &lt; 0] &lt;- 0</code>；R 4.5.1 實測 <code>rowSums</code> 耗時 <code>0.02s</code> 優於 <code>apply</code> <code>0.04s</code></td></tr>
+              <tr><td><strong><code>apply(X, MARGIN, FUN)</code></strong></td><td>矩陣 / 陣列</td><td>向量或矩陣</td><td><code>MARGIN = 1</code> 按列、<code>2</code> 按欄計算自訂函式</td></tr>
+              <tr><td><strong><code>lapply(X, FUN)</code></strong></td><td>List / Data Frame</td><td><strong>List</strong></td><td>對各欄／各元素套用函式，保留 list 結構</td></tr>
+              <tr><td><strong><code>sapply(X, FUN)</code></strong></td><td>List / Data Frame</td><td>向量或矩陣</td><td>挑出數值欄：<code>iris[, sapply(iris, is.numeric)]</code></td></tr>
+              <tr><td><strong><code>tapply(X, INDEX, FUN)</code></strong></td><td>向量 + 因子</td><td>陣列 / 表格</td><td>分組統計：<code>tapply(iris$Sepal.Width, iris$Species, mean)</code></td></tr>
+              <tr><td><strong><code>replicate(n, expr)</code></strong></td><td>重複表達式</td><td>向量或矩陣</td><td>蒙地卡羅重複模擬：<code>replicate(500, mean(runif(30)))</code></td></tr>
+            </tbody>
+          </table>
+          <div class="callout warn">
+            <strong>⚠️ 經典地雷：</strong>千萬別執行 <code>apply(iris, 2, is.numeric)</code>！<code>apply</code> 會先把混合型別的 <code>data.frame</code> 轉成字元矩陣，導致結果全為 <code>FALSE</code>；請改用 <code>sapply(iris, is.numeric)</code>。
+          </div>
+        </div>
+      </section>
+
+      <!-- SLIDE 13: Regex, Sorting & Style Guide -->
+      <section class="slide" data-title="13 文字比對、排序三兄弟與 Tidyverse 風格">
+        <div class="slide-header">
+          <div>
+            <div class="slide-tag">Part 3 · Utilities &amp; Style (A04)</div>
+            <h2 class="slide-title">文字比對、排序三兄弟與 Tidyverse 風格</h2>
+          </div>
+          <span class="slide-source">wiki/packages/base-r-io-and-apply.md</span>
+        </div>
+        <div class="takeaway-bar"><strong>核心重點：</strong>區分 <code>sort()</code>、<code>order()</code>、<code>rank()</code> 的用途，並從入門就養成一致的程式碼風格。</div>
+        <div class="grid-2">
+          <div class="card">
+            <h3>文字樣式比對與排序三兄弟</h3>
+            <ul>
+              <li><strong>Regex 搜尋取代</strong>：<code>grep()</code>（找位置/值）、<code>sub()</code>/<code>gsub()</code>（取代首個/全部）、<code>regexpr()</code>。</li>
+              <li><strong><code>sort(x)</code> vs <code>rank(x)</code></strong>：<code>sort()</code> 回傳排序後的值；<code>rank()</code> 回傳每個元素的名次。</li>
+              <li><strong><code>order(x)</code> 排整張表</strong>：回傳排序後的原始索引，常用於 <code>df[order(df$price), ]</code>。</li>
+              <li><strong>集合與定位</strong>：<code>which()</code>、<code>%in%</code>、<code>union()</code>、<code>intersect()</code>、<code>setdiff()</code>。</li>
+            </ul>
+          </div>
+          <div class="card">
+            <h3>Tidyverse Style Guide 核心原則</h3>
+            <ul>
+              <li><strong>命名規範</strong>：檔案與物件用小寫 <code>snake_case</code>，變數用名詞、函式用動詞；勿覆寫 <code>T</code>/<code>c</code>/<code>mean</code>。</li>
+              <li><strong>語法潔癖</strong>：指派用 <code>&lt;-</code>、邏輯寫 <code>TRUE</code>/<code>FALSE</code>、不用 <code>;</code>、縮排 2 空格、行寬 ≤ 80 字元。</li>
+              <li><strong>空白規則</strong>：<code>&lt;-</code>、<code>+</code>、<code>==</code> 兩側留白；<code>::</code>、<code>$</code>、<code>[</code>、<code>:</code> 不留白；逗號後留一空格。</li>
+              <li><strong>管線與工具</strong>：<code>%&gt;%</code> / <code>|&gt;</code> 與 <code>+</code> 後換行縮排；RStudio 按 <code>Ctrl+Shift+A</code>，搭配 <code>styler</code> / <code>lintr</code>。</li>
+            </ul>
+          </div>
+        </div>
+      </section>
+
+      <!-- SLIDE 14: d/p/q/r Distributions -->
+      <section class="slide" data-title="14 統計分配統一介面：d / p / q / r 四大家族">
+        <div class="slide-header">
+          <div>
+            <div class="slide-tag">Part 4 · Probability (B02)</div>
+            <h2 class="slide-title">統計分配統一介面：<code>d / p / q / r</code> 四大家族</h2>
+          </div>
+          <span class="slide-source">wiki/concepts/probability-distributions-and-clt.md</span>
+        </div>
+        <div class="takeaway-bar"><strong>核心重點：</strong>R 所有機率分佈都共用 <code>d</code>（密度）、<code>p</code>（累積機率）、<code>q</code>（分位數）、<code>r</code>（亂數）四個前綴。</div>
+        <div class="col" style="gap:12px;">
+          <table>
+            <thead>
+              <tr><th>前綴</th><th>意義</th><th>數學定義</th><th>常態 <code>norm</code> / 二項 <code>binom</code> 實測（R 4.5.1）</th></tr>
+            </thead>
+            <tbody>
+              <tr><td><strong><code>d</code></strong></td><td>機率密度 / 質量函數</td><td>f(x) 或 P(X = x)</td><td><code>dnorm(0)</code> → <code>0.3989423</code>；<code>dbinom(3, 10, 0.8)</code> → <code>0.000786</code></td></tr>
+              <tr><td><strong><code>p</code></strong></td><td>累積機率分佈 (CDF)</td><td>P(X ≤ q)</td><td><code>pnorm(-1)</code> → <code>0.1586553</code>；<code>pnorm(15, 10, 2) - pnorm(8, 10, 2)</code></td></tr>
+              <tr><td><strong><code>q</code></strong></td><td>分位數 (Inverse CDF)</td><td>F⁻¹(p)</td><td><code>qnorm(0.975)</code> → <code>1.959964</code>；<code>qnorm(0.025)</code> → <code>-1.959964</code></td></tr>
+              <tr><td><strong><code>r</code></strong></td><td>隨機亂數抽樣</td><td>抽出 n 筆 i.i.d. 樣本</td><td><code>rnorm(1000)</code>；離散抽樣用 <code>sample(x, size, replace, prob)</code></td></tr>
+            </tbody>
+          </table>
+          <div class="fig-box" style="flex:1;">
+            <img src="../../wiki/figures/normal-distributions-demo.png" alt="Normal dnorm pnorm qnorm rnorm demo" />
+            <div class="fig-cap">本機 R 4.5.1 實測產出：標準常態分佈 PDF (<code>dnorm</code>)、CDF (<code>pnorm</code>)、Quantile (<code>qnorm</code>) 與隨機樣本 (<code>rnorm</code>)</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- SLIDE 15: QQ-plot Diagnostics -->
+      <section class="slide" data-title="15 QQ-plot 常態性診斷指南">
+        <div class="slide-header">
+          <div>
+            <div class="slide-tag">Part 4 · Diagnostics (B02)</div>
+            <h2 class="slide-title">QQ-plot 常態性診斷指南</h2>
+          </div>
+          <span class="slide-source">wiki/concepts/probability-distributions-and-clt.md</span>
+        </div>
+        <div class="takeaway-bar"><strong>核心重點：</strong><code>qqnorm()</code> 搭配通過 Q1–Q3 的 <code>qqline()</code>，可直觀辨識重尾、短尾與左右偏態。</div>
+        <div class="col" style="gap:12px;">
+          <table>
+            <thead>
+              <tr><th>QQ-plot 曲線形狀</th><th>分佈特徵</th><th>模擬範例（B02 p.34）</th></tr>
+            </thead>
+            <tbody>
+              <tr><td><strong>貼近紅線</strong></td><td>近似常態分佈</td><td><code>rnorm(120)</code></td></tr>
+              <tr><td><strong>S 型（兩端陡峭拉開）</strong></td><td>對稱、<strong>重尾／長尾</strong></td><td><code>rcauchy(120, 0, 0.1)</code></td></tr>
+              <tr><td><strong>U 型（兩端向上彎）</strong></td><td><strong>右偏</strong>（Right-skewed）</td><td><code>rbeta(120, 2, 20)</code></td></tr>
+              <tr><td><strong>倒 U 型（兩端向下彎）</strong></td><td><strong>左偏</strong>（Left-skewed）</td><td><code>rbeta(120, 20, 2)</code></td></tr>
+            </tbody>
+          </table>
+          <div class="fig-box" style="flex:1;">
+            <img src="../../wiki/figures/qqplot-shapes-demo.png" alt="QQ-plot shapes comparison" />
+            <div class="fig-cap">本機 R 4.5.1 實測產出：常態、長尾（Cauchy）、右偏（Beta(2,20)）與左偏（Beta(20,2)）四種 QQ-plot 形狀對照</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- SLIDE 16: CLT Verification -->
+      <section class="slide" data-title="16 中央極限定理 (CLT) 模擬驗證">
+        <div class="slide-header">
+          <div>
+            <div class="slide-tag">Part 4 · Central Limit Theorem (B02)</div>
+            <h2 class="slide-title">中央極限定理（CLT）模擬驗證</h2>
+          </div>
+          <span class="slide-source">wiki/recipes/r-probability-simulation-and-qq.md</span>
+        </div>
+        <div class="takeaway-bar"><strong>核心重點：</strong>不論母體是否常態，只要樣本數 n 夠大（實務常取 n ≥ 30），樣本平均數即收斂至常態。</div>
+        <div class="col" style="gap:10px;">
+          <div class="callout">
+            母體為均勻分佈 <code>U(5, 80)</code>，重複抽樣 500 次：當 <code>n</code> 從 <code>1 → 5 → 10 → 30</code> 增加時，直方圖緊密貼合紅色理論常態曲線，QQ-plot 也趨於直線。
+          </div>
+          <div class="fig-box" style="flex:1;">
+            <img src="../../wiki/figures/clt-unif-demo.png" alt="CLT simulation from U(5,80)" />
+          </div>
+        </div>
+      </section>
+
+      <!-- SLIDE 17: Monte Carlo Simulation -->
+      <section class="slide" data-title="17 蒙地卡羅機率模擬：我們要生女兒">
+        <div class="slide-header">
+          <div>
+            <div class="slide-tag">Part 4 · Monte Carlo Simulation (B02)</div>
+            <h2 class="slide-title">蒙地卡羅機率模擬：「我們要生女兒」</h2>
+          </div>
+          <span class="slide-source">wiki/recipes/r-probability-simulation-and-qq.md</span>
+        </div>
+        <div class="takeaway-bar"><strong>核心重點：</strong>結合迴圈與隨機抽樣，用幾行 R 程式就能驗證複雜條件機率的理論解。</div>
+        <div class="grid-2-55">
+          <pre>girl_born &lt;- <span class="c-kw">function</span>(n) {
+  girl_count &lt;- <span class="c-num">0</span>
+  <span class="c-kw">for</span> (i <span class="c-kw">in</span> seq_len(n)) {
+    child_count &lt;- <span class="c-num">0</span>
+    <span class="c-kw">repeat</span> {
+      is_girl &lt;- (sample(<span class="c-num">0</span>:<span class="c-num">99</span>, <span class="c-num">1</span>, replace = TRUE) &lt;= <span class="c-num">48</span>)
+      child_count &lt;- child_count + <span class="c-num">1</span>
+      <span class="c-kw">if</span> (is_girl) {
+        girl_count &lt;- girl_count + <span class="c-num">1</span>; <span class="c-kw">break</span>
+      } <span class="c-kw">else if</span> (child_count == <span class="c-num">3</span>) <span class="c-kw">break</span>
+    }
+  }
+  girl_count / n
+}</pre>
+          <div class="card">
+            <h3>問題規則與理論對照</h3>
+            <ul>
+              <li><strong>問題規則</strong>：生到有女兒（機率 <code>0.49</code>）才停，或最多生三個即停，求擁有女兒的機率。</li>
+              <li><strong>數學理論機率</strong>：<br />0.49 + 0.51 × 0.49 + 0.51² × 0.49 = <strong>0.867349</strong>。</li>
+              <li><strong>R 4.5.1 實測</strong>：<br /><code>set.seed(2026); girl_born(10000)</code> 輸出 <strong><code>0.87</code></strong>，逼近理論解！</li>
+            </ul>
+          </div>
+        </div>
+      </section>
+
+      <!-- SLIDE 18: Grammar of Graphics -->
+      <section class="slide" data-title="18 ggplot2 圖形文法與兩個關鍵觀念">
+        <div class="slide-header">
+          <div>
+            <div class="slide-tag">Part 5 · Visualization (E03)</div>
+            <h2 class="slide-title"><code>ggplot2</code> 圖形文法與兩個關鍵觀念</h2>
+          </div>
+          <span class="slide-source">wiki/concepts/grammar-of-graphics.md</span>
+        </div>
+        <div class="takeaway-bar"><strong>核心重點：</strong><code>Plot = data + aes + geom</code> 將繪圖拆為可疊加圖層，並務必區分映射與縮放行為。</div>
+        <div class="grid-2">
+          <table>
+            <thead>
+              <tr><th>元件</th><th>核心職責</th></tr>
+            </thead>
+            <tbody>
+              <tr><td><code>data</code> &amp; <code>aes()</code></td><td>指定資料框與變數視覺映射（x, y, color, fill, shape）</td></tr>
+              <tr><td><code>geom_*()</code></td><td>幾何呈現（點、線、長條、箱型、小提琴）</td></tr>
+              <tr><td><code>stat_*()</code></td><td>統計轉換（摘要、QQ、ECDF、平滑線）</td></tr>
+              <tr><td><code>scale_*()</code></td><td>控制座標刻度、對數轉換、色盤與圖例標籤</td></tr>
+              <tr><td><code>coord_*()</code> &amp; <code>facet_*()</code></td><td>座標翻轉／視窗縮放、分面小圖（<code>facet_grid</code>）</td></tr>
+              <tr><td><code>theme_*()</code> &amp; <code>labs()</code></td><td>標題、背景、格線、字體與圖例位置</td></tr>
+            </tbody>
+          </table>
+          <div class="col">
+            <div class="card">
+              <h3>兩個最關鍵的觀念區分</h3>
+              <ul>
+                <li><strong><code>aes(color = Species)</code> vs <code>color = "blue"</code></strong>：寫在 <code>aes()</code> 內代表依變數分色並建圖例；寫在外面是固定樣式（填滿面積用 <code>fill</code>）。</li>
+                <li><strong>視窗縮放別用 <code>xlim()</code></strong>：<code>xlim()</code> 會直接刪除範圍外資料並影響迴歸線；改用 <code>coord_cartesian(xlim = ...)</code> 保留全部資料。</li>
+              </ul>
+            </div>
+            <pre><span class="c-kw">library</span>(ggplot2)
+ggplot(iris, aes(x = Sepal.Length, y = Sepal.Width, color = Species)) +
+  geom_point(size = <span class="c-num">3</span>) +
+  theme_minimal()</pre>
+          </div>
+        </div>
+      </section>
+
+      <!-- SLIDE 19: ggplot2 Recipes -->
+      <section class="slide" data-title="19 ggplot2 常用圖表選型與實戰寫法">
+        <div class="slide-header">
+          <div>
+            <div class="slide-tag">Part 5 · Visualization Recipes (E03)</div>
+            <h2 class="slide-title"><code>ggplot2</code> 常用圖表選型與實戰寫法</h2>
+          </div>
+          <span class="slide-source">wiki/recipes/ggplot2-visualization-recipes.md</span>
+        </div>
+        <div class="takeaway-bar"><strong>核心重點：</strong>先判斷變量型態再選 <code>geom_*()</code>，並直接採用現代 <code>after_stat()</code> 與 <code>linewidth</code> 語法。</div>
+        <div class="grid-2">
+          <table>
+            <thead>
+              <tr><th style="width:28%;">變量型態</th><th>推薦 Geom / 延伸套件</th></tr>
+            </thead>
+            <tbody>
+              <tr><td>單變量・連續</td><td><code>geom_histogram()</code>, <code>geom_density()</code>, <code>stat_qq()</code>, <code>stat_ecdf()</code></td></tr>
+              <tr><td>單變量・離散</td><td><code>geom_bar()</code>（自動計數）</td></tr>
+              <tr><td>連續 × 連續</td><td><code>geom_point()</code>, <code>geom_smooth()</code>, <code>geom_line()</code>, <code>ggrepel::geom_text_repel()</code></td></tr>
+              <tr><td>離散 × 連續</td><td><code>geom_col()</code>, <code>geom_boxplot()</code>, <code>geom_violin()</code>, <code>stat_summary()</code></td></tr>
+              <tr><td>多圖與輸出</td><td><code>facet_grid()</code>, <code>gridExtra</code> / <code>patchwork</code>, <code>ggsave()</code></td></tr>
+            </tbody>
+          </table>
+          <pre><span class="c-kw">library</span>(ggplot2)
+<span class="c-kw">library</span>(ggrepel)
+
+<span class="c-com"># 直方圖＋密度曲線（使用現代 after_stat 與 linewidth）</span>
+ggplot(iris, aes(x = Sepal.Length)) +
+  geom_histogram(aes(y = after_stat(density)),
+                 bins = <span class="c-num">20</span>, fill = <span class="c-str">"lightblue"</span>) +
+  geom_density(color = <span class="c-str">"red"</span>, linewidth = <span class="c-num">0.9</span>) +
+  facet_grid(Species ~ .)</pre>
+        </div>
+      </section>
+
+      <!-- SLIDE 20: Legacy vs Modern R -->
+      <section class="slide" data-title="20 舊版講義 vs 現代 R 寫法升級對照">
+        <div class="slide-header">
+          <div>
+            <div class="slide-tag">Part 5 · Modern R Upgrade</div>
+            <h2 class="slide-title">舊版講義 vs 現代 R 寫法升級對照</h2>
+          </div>
+          <span class="slide-source">wiki/comparisons/r-legacy-vs-modern.md</span>
+        </div>
+        <div class="takeaway-bar"><strong>核心重點：</strong>對照舊教材常見的過時函式，實作時直接採用無相依且未棄用的現代寫法。</div>
+        <div class="col" style="gap:14px;">
+          <table>
+            <thead>
+              <tr><th>領域</th><th>舊版講義寫法</th><th>現代 R / tidyverse 推薦寫法</th></tr>
+            </thead>
+            <tbody>
+              <tr><td>資料框預設</td><td><span class="badge-old">舊</span> <code>read.csv()</code> 預設字元變 Factor</td><td><span class="badge-new">新</span> R 4.0+ 預設 <code>stringsAsFactors = FALSE</code>（或用 <code>readr</code>）</td></tr>
+              <tr><td>Excel / SPSS</td><td><span class="badge-old">舊</span> <code>xlsx::read.xlsx()</code>（需 Java）、<code>foreign</code></td><td><span class="badge-new">新</span> <code>readxl::read_excel()</code>、<code>writexl</code>、<code>haven::read_sav()</code></td></tr>
+              <tr><td>寬轉長 / 分組</td><td><span class="badge-old">舊</span> <code>plyr::ddply()</code>、<code>reshape2::melt()</code>、<code>gather()</code></td><td><span class="badge-new">新</span> <code>dplyr::group_by()</code> + <code>tidyr::pivot_longer()</code></td></tr>
+              <tr><td>管線運算</td><td><span class="badge-old">舊</span> 需載入 <code>magrittr</code> 的 <code>%&gt;%</code></td><td><span class="badge-new">新</span> R 4.1+ 原生管線 <code>|&gt;</code> 與匿名函式 <code>\(x) ...</code></td></tr>
+              <tr><td><code>ggplot2</code> 語法</td><td><span class="badge-old">舊</span> <code>qplot()</code>、<code>..density..</code>、線條 <code>size</code>、<code>geom_bar(stat="identity")</code></td><td><span class="badge-new">新</span> <code>ggplot()</code>、<code>after_stat(density)</code>、<code>linewidth</code>、<code>geom_col()</code></td></tr>
+              <tr><td>函式動態傳欄</td><td><span class="badge-old">舊</span> <code>aes(y = iris[, x])</code></td><td><span class="badge-new">新</span> tidy evaluation：<code>aes(y = .data[[col]])</code></td></tr>
+            </tbody>
+          </table>
+          <div class="callout">
+            <strong>註記：</strong>本機 R 4.5.1 預設環境僅含內建／推薦套件，實作 <code>ggplot2</code> / <code>tidyverse</code> 範例前請先安裝對應套件。
+          </div>
+        </div>
+      </section>
+
+      <!-- SLIDE 21: Summary & Wiki Map -->
+      <section class="slide" data-title="21 總結：學習檢核清單與 Wiki 知識庫導覽">
+        <div class="slide-header">
+          <div>
+            <div class="slide-tag">Wrap-up · Next Steps</div>
+            <h2 class="slide-title">總結：學習檢核清單與 Wiki 知識庫導覽</h2>
+          </div>
+          <span class="slide-source">wiki/index.md</span>
+        </div>
+        <div class="takeaway-bar"><strong>核心重點：</strong>掌握五大檢核能力，並善用 <code>LLMwiki/wiki/</code> 持續查詢與擴充 R 知識庫。</div>
+        <div class="grid-2">
+          <div class="card">
+            <h3>✅ 學習檢核清單</h3>
+            <ul>
+              <li>能區分六大物件結構，並精準使用 <code>[</code>、<code>[[</code>、<code>$</code>。</li>
+              <li>用 <code>.Rproj</code> 相對路徑、<code>readxl</code> 與 UTF-8 避開中文編碼地雷。</li>
+              <li>以向量化與 <code>apply</code> 家族取代慢速雙迴圈，遵守 Tidyverse 風格。</li>
+              <li>用 <code>d/p/q/r</code>、QQ-plot 與 <code>replicate()</code> 驗證統計與機率問題。</li>
+              <li>用 <code>ggplot2</code> 圖層與現代語法組裝圖表，避開 <code>xlim()</code> 裁切陷阱。</li>
+            </ul>
+          </div>
+          <div class="card">
+            <h3>📚 Wiki 目錄導覽</h3>
+            <ul>
+              <li><strong>入口與日誌</strong>：<code>wiki/index.md</code>、<code>wiki/log.md</code></li>
+              <li><strong>來源與路線圖</strong>：<code>wiki/sources/</code>（5 篇）、<code>wiki/syntheses/learning-r-roadmap.md</code></li>
+              <li><strong>核心概念與套件</strong>：<code>wiki/concepts/</code>（4 篇）、<code>wiki/packages/</code>（2 篇）</li>
+              <li><strong>對照與避雷</strong>：<code>wiki/comparisons/</code>（索引/Apply、舊版 vs 現代）</li>
+              <li><strong>實戰食譜與圖表</strong>：<code>wiki/recipes/</code>（3 篇）、<code>wiki/figures/</code>（3 張實測圖）</li>
+            </ul>
+          </div>
+        </div>
+      </section>
+
+    </div>
+  </main>
+
+  <footer class="room-bottombar">
+    <div class="progress-track"><div class="progress-fill" id="progressFill"></div></div>
+    <div id="slideTitleStatus">01 封面：學習 R 語言</div>
+    <div class="nav-controls">
+      <button class="nav-btn" id="btnPrev">← 上一頁</button>
+      <span id="slideCounter">1 / 21</span>
+      <button class="nav-btn" id="btnNext">下一頁 →</button>
+      <span style="opacity:0.6; margin-left:8px;">快捷鍵：←/→ 翻頁 · Space 下一頁 · O 總覽 · T 主題 · F 全螢幕</span>
+    </div>
+  </footer>
+
+  <div class="overview-overlay" id="overviewOverlay">
+    <div class="overview-grid" id="overviewGrid"></div>
+  </div>
+
+  <script>
+    (function () {
+      const slides = Array.from(document.querySelectorAll('.slide'));
+      const total = slides.length;
+      let current = 0;
+
+      const deckFrame = document.getElementById('deckFrame');
+      const progressFill = document.getElementById('progressFill');
+      const slideCounter = document.getElementById('slideCounter');
+      const slideTitleStatus = document.getElementById('slideTitleStatus');
+      const btnPrev = document.getElementById('btnPrev');
+      const btnNext = document.getElementById('btnNext');
+      const btnOverview = document.getElementById('btnOverview');
+      const btnTheme = document.getElementById('btnTheme');
+      const btnFullscreen = document.getElementById('btnFullscreen');
+      const overviewOverlay = document.getElementById('overviewOverlay');
+      const overviewGrid = document.getElementById('overviewGrid');
+      const chapterPills = Array.from(document.querySelectorAll('.chapter-pill'));
+
+      function fitStage() {
+        const vw = window.innerWidth - 28;
+        const vh = window.innerHeight - 44 - 38 - 20;
+        const scale = Math.min(vw / 1280, vh / 720, 1.45);
+        deckFrame.style.transform = `scale(${Math.max(scale, 0.3)})`;
+      }
+
+      function updateChapterHighlight(idx) {
+        let activePill = chapterPills[0];
+        for (const pill of chapterPills) {
+          const target = Number(pill.dataset.goto);
+          if (idx >= target) activePill = pill;
+          pill.classList.remove('active');
+        }
+        if (activePill) activePill.classList.add('active');
+      }
+
+      function showSlide(idx) {
+        current = Math.max(0, Math.min(total - 1, idx));
+        slides.forEach((s, i) => s.classList.toggle('active', i === current));
+        slideCounter.textContent = `${current + 1} / ${total}`;
+        slideTitleStatus.textContent = slides[current].dataset.title || '';
+        progressFill.style.width = `${((current + 1) / total) * 100}%`;
+        btnPrev.disabled = current === 0;
+        btnNext.disabled = current === total - 1;
+        updateChapterHighlight(current);
+        history.replaceState(null, '', `#slide-${current + 1}`);
+        buildOverview();
+      }
+
+      function buildOverview() {
+        overviewGrid.innerHTML = '';
+        slides.forEach((s, i) => {
+          const item = document.createElement('div');
+          item.className = 'ov-item' + (i === current ? ' current' : '');
+          const tag = s.querySelector('.slide-tag')?.textContent || 'COVER';
+          const title = s.dataset.title || `Slide ${i + 1}`;
+          item.innerHTML = `<div class="ov-num">${String(i + 1).padStart(2, '0')} · ${tag}</div>
+                            <div class="ov-title">${title}</div>`;
+          item.addEventListener('click', () => {
+            showSlide(i);
+            overviewOverlay.classList.remove('open');
+          });
+          overviewGrid.appendChild(item);
+        });
+      }
+
+      document.querySelectorAll('pre').forEach((pre) => {
+        const btn = document.createElement('button');
+        btn.className = 'copy-btn';
+        btn.textContent = '複製';
+        btn.addEventListener('click', () => {
+          const clone = pre.cloneNode(true);
+          clone.querySelector('.copy-btn')?.remove();
+          navigator.clipboard?.writeText(clone.textContent.trim()).then(() => {
+            btn.textContent = '已複製!';
+            setTimeout(() => (btn.textContent = '複製'), 1200);
+          });
+        });
+        pre.appendChild(btn);
+      });
+
+      chapterPills.forEach((pill) => {
+        pill.addEventListener('click', () => {
+          overviewOverlay.classList.remove('open');
+          showSlide(Number(pill.dataset.goto));
+        });
+      });
+
+      btnPrev.addEventListener('click', () => showSlide(current - 1));
+      btnNext.addEventListener('click', () => showSlide(current + 1));
+      btnOverview.addEventListener('click', () => overviewOverlay.classList.toggle('open'));
+      btnTheme.addEventListener('click', () => document.body.classList.toggle('dark-slide'));
+      btnFullscreen.addEventListener('click', () => {
+        if (!document.fullscreenElement) {
+          document.documentElement.requestFullscreen?.();
+        } else {
+          document.exitFullscreen?.();
+        }
+      });
+
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && overviewOverlay.classList.contains('open')) {
+          overviewOverlay.classList.remove('open');
+          return;
+        }
+        if (['ArrowRight', ' ', 'PageDown'].includes(e.key)) {
+          e.preventDefault();
+          overviewOverlay.classList.remove('open');
+          showSlide(current + 1);
+        } else if (['ArrowLeft', 'PageUp'].includes(e.key)) {
+          e.preventDefault();
+          overviewOverlay.classList.remove('open');
+          showSlide(current - 1);
+        } else if (e.key === 'Home') {
+          showSlide(0);
+        } else if (e.key === 'End') {
+          showSlide(total - 1);
+        } else if (e.key.toLowerCase() === 'o') {
+          overviewOverlay.classList.toggle('open');
+        } else if (e.key.toLowerCase() === 't') {
+          document.body.classList.toggle('dark-slide');
+        } else if (e.key.toLowerCase() === 'f') {
+          btnFullscreen.click();
+        }
+      });
+
+      window.addEventListener('resize', fitStage);
+      fitStage();
+
+      const hashMatch = location.hash.match(/^#slide-(\d+)$/);
+      const initial = hashMatch ? Number(hashMatch[1]) - 1 : 0;
+      showSlide(initial);
+    })();
+  </script>
+</body>
+</html>
